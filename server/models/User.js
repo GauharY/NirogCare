@@ -20,15 +20,18 @@ const userSchema = new mongoose.Schema(
     password: { type: String, required: true, minlength: 6 },
 
     role: {
-      type: String,
-      enum: [
-        "doctor",
-        "patient",
-        "hospitalAdmin",
-        "labAdmin",
-        "assistant",
-      ],
-    },
+  type: String,
+  enum: [
+    "doctor",
+    "patient",
+    "hospital",
+    "hospitalAdmin",
+    "labAdmin",
+    "assistant",
+    "admin"
+  ],
+  default: "patient",
+},
     fcmToken: {
       type: String,
       default: null,

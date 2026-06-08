@@ -16,10 +16,42 @@ export const registerUser = async (req, res) => {
   try {
     const { name, email, phone, password } = req.body;
 
+    // const existing = await User.findOne({ email });
+    // if (existing) {
+    //   return res.status(400).json({ message: "User already exists" });
+    // }
+    // for testing purpose only, remove in production
     const existing = await User.findOne({ email });
+
     if (existing) {
-      return res.status(400).json({ message: "User already exists" });
-    }
+
+    console.log("User already exists, updating role temporarily");
+
+    // TEMPORARY TESTING ONLY
+    existing.role = req.body.role || existing.role;
+
+    await existing.save();
+
+    const token = generateToken(existing);
+
+    res.cookie("token", token, {
+      httpOnly: true,
+      maxAge: 3 * 24 * 60 * 60 * 1000,
+      sameSite: process.env.NODE_ENV === "production" ? "None" : "Lax",
+      secure: process.env.NODE_ENV === "production",
+    });
+
+    return res.status(200).json({
+      message: "User already exists",
+      user: {
+        id: existing._id,
+        name: existing.name,
+        email: existing.email,
+        role: existing.role,
+        token,
+      },
+    });
+}
 
     const hashedPassword = await bcrypt.hash(password, 10);
 

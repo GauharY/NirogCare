@@ -33,43 +33,103 @@ const VerifyUser = ({formData}) => {
   };
 
   const handleOtpSubmit = async (e) => {
-    e.preventDefault();
-    setError('');
-    setSuccess('');
 
-    const otpString = otp.join('');
-    if (otpString.length !== 6) {
-      setError('Please enter the complete 6-digit OTP');
-      return;
-    }
-    
+  e.preventDefault();
 
-    setLoading(true);
-    try {
-      const response = await verifyOtpForRegisterUser(formData.email, otpString);
-      if (response.status) {
-        setSuccess('OTP verified successfully! Redirecting...');
-          try {
-        
+  setError('');
+  setSuccess('');
+
+  const otpString = otp.join('');
+
+  if (otpString.length !== 6) {
+    setError('Please enter the complete 6-digit OTP');
+    return;
+  }
+
+  setLoading(true);
+
+  try {
+
+    console.log("Starting OTP Verification...");
+
+    // STEP 1 → VERIFY OTP
+    const response = await verifyOtpForRegisterUser(
+      formData.email,
+      otpString
+    );
+
+    console.log("OTP Verify Response:", response);
+
+    if (response) {
+
+      setSuccess('OTP verified successfully! Redirecting...');
+
+      try {
+
+        console.log("Calling Register API...");
+        console.log("FormData:", formData);
+
+        // STEP 2 → REGISTER USER
         const res = await callAuthRegisterApi(formData);
+
+        console.log("Register API Response:", res);
+
         if (res) {
-          toast.message("Logged in successfully !!");
+
+          toast.success("Registered successfully !!");
+
+          console.log("Navigating to select-role");
+
+          // STEP 3 → REDIRECT
           navigate("/select-role");
+
         } else {
-          console.log("Not getting register details");
+
+          console.log("No response from register API");
+
+          setError("Registration failed");
         }
+
       } catch (error) {
-        console.log("Error in callAuthRegisterApi !!",error);
+
+        console.log(
+          "Error in callAuthRegisterApi:",
+          error
+        );
+
+        console.log(
+          "Backend Error Response:",
+          error?.response
+        );
+
+        setError(
+          error?.response?.data?.message ||
+          error?.message ||
+          "Registration failed"
+        );
       }
-      } else {
-        throw new Error();
-      }
-    } catch {
-      setError('Invalid OTP. Please try again.');
-    } finally {
-      setLoading(false);
+
+    } else {
+
+      console.log("OTP verification failed");
+
+      setError("Invalid OTP");
     }
-  };
+
+  } catch (error) {
+
+    console.log("OTP Verification Error:", error);
+
+    setError(
+      error?.response?.data?.message ||
+      "Invalid OTP. Please try again."
+    );
+
+  } finally {
+
+    setLoading(false);
+  }
+};
 
   const handleResendOtp = async () => {
     if (resendCooldown > 0) return;
@@ -78,8 +138,8 @@ const VerifyUser = ({formData}) => {
     setLoading(true);
 
     try {
-      const response = await sendOtpToRegisterUser(email);
-      if (response.status) {
+      const response = await sendOtpToRegisterUser(formData.email);
+      if (response) {
         setSuccess('OTP resent successfully!');
         setOtp(['', '', '', '', '', '']);
         setResendCooldown(60);
@@ -95,7 +155,8 @@ const VerifyUser = ({formData}) => {
       } else {
         throw new Error();
       }
-    } catch {
+    } catch (error) {
+      console.error('Error resending registration OTP:', error);
       setError('Failed to resend OTP. Please try again.');
     } finally {
       setLoading(false);

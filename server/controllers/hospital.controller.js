@@ -259,6 +259,53 @@ export const getAllAssistantsForHospital = async (req, res) => {
   }
 };
 
+export const getNearbyHospitals = async (req, res) => {
+  try {
+
+    const { longitude, latitude } = req.query;
+
+    // Validation
+    if (!longitude || !latitude) {
+      return res.status(400).json({
+        success: false,
+        message: "Longitude and latitude are required"
+      });
+    }
+
+    // Find nearby hospitals
+    const hospitals = await Hospital.find({
+      location: {
+        $near: {
+          $geometry: {
+            type: "Point",
+            coordinates: [
+              parseFloat(longitude),
+              parseFloat(latitude)
+            ]
+          },
+
+          // Distance in meters
+          $maxDistance: 10000
+        }
+      }
+    });
+
+    return res.status(200).json({
+      success: true,
+      count: hospitals.length,
+      hospitals
+    });
+
+  } catch (error) {
+
+    console.log("Nearby hospital error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch nearby hospitals"
+    });
+  }
+};
 
 
 

@@ -14,7 +14,13 @@ const ProtectRole = ({ children }) => {
   }
 
  
-  if (user?.role) {
+  // if (user?.role) {
+  //   return <Navigate to={`/${user.role}/dashboard`} replace />;
+  // }
+  if (
+    user?.role &&
+    location.pathname !== "/select-role"
+  ) {
     return <Navigate to={`/${user.role}/dashboard`} replace />;
   }
 

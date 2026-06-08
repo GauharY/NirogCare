@@ -28,8 +28,8 @@ export const sendOtp = async (req, res) => {
     await user.save();
 
     // Send OTP email (real inbox now)
-  await resend.emails.send({
-    from:  'NirogCare Support <support@nirogcare.in>',
+  const { data, error } = await resend.emails.send({
+    from:  'NirogCare <onboarding@resend.dev>',
     to: [email],
     subject: 'Email Verification to reset password',
     html: `
@@ -141,7 +141,19 @@ export const sendOtp = async (req, res) => {
     `
   });
 
-  
+    if (error) {
+      console.error("Resend failed to send reset OTP:", error);
+      return res.status(502).json({
+        error: "Failed to send OTP email",
+        details: error.message || error.name || "Resend rejected the email request",
+        status: false,
+      });
+    }
+
+    console.log("Reset OTP email accepted by Resend:", {
+      email,
+      resendEmailId: data?.id,
+    });
 
     res.status(200).json({ message: "OTP sent successfully", status: true });
   } catch (error) {

@@ -69,7 +69,8 @@ const Auth = () => {
         }
         
       } catch (error) {
-        console.log("Error in sending OTP for register User")
+        console.error("Error in sending OTP for register User:", error);
+        setErrorMessage(error.message || "Failed to send OTP. Please try again.");
         
       }
       finally{
