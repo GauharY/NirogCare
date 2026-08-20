@@ -1,6 +1,8 @@
 import User from '../models/User.js';
 import { Hospital } from '../models/Hospital.js';
 import { Patient } from '../models/Patient.js';
+import { Doctor } from '../models/Doctor.js';
+import bcrypt from 'bcryptjs';
 
 // GET /api/admin/stats
 // Returns aggregate counts for quick admin overview.
@@ -67,16 +69,35 @@ export const getAllHospitals = async (req, res) => {
 // body: { userId, name, phone, address, licenseNumber, longitude, latitude }
 export const createHospitalForUser = async (req, res) => {
   try {
-    const { userId, name, phone, address, licenseNumber, longitude, latitude } = req.body;
-    if (!userId || !name || !phone || !address || !licenseNumber || longitude == null || latitude == null) {
+    const { userId, name, email, password, phone, address, licenseNumber, longitude, latitude } = req.body;
+    if (!name || !phone || !address || !licenseNumber || longitude == null || latitude == null) {
       return res.status(400).json({ message: 'Missing required fields' });
     }
 
-    const existing = await Hospital.findOne({ userId });
+    let hospitalUserId = userId;
+    if (!hospitalUserId) {
+      if (!email || !password || password.length < 6) {
+        return res.status(400).json({ message: 'Hospital email and password of at least 6 characters are required' });
+      }
+      const normalizedEmail = email.trim().toLowerCase();
+      const existingUser = await User.findOne({ email: normalizedEmail });
+      if (existingUser) return res.status(409).json({ message: 'A user with this email already exists' });
+
+      const hospitalUser = await User.create({
+        name,
+        email: normalizedEmail,
+        phone,
+        password: await bcrypt.hash(password, 10),
+        role: 'hospitalAdmin',
+      });
+      hospitalUserId = hospitalUser._id;
+    }
+
+    const existing = await Hospital.findOne({ userId: hospitalUserId });
     if (existing) return res.status(400).json({ message: 'Hospital already exists for this user' });
 
     const hospital = new Hospital({
-      userId,
+      userId: hospitalUserId,
       name,
       phone,
       address,
@@ -102,5 +123,49 @@ export const deleteHospital = async (req, res) => {
   } catch (err) {
     console.error('deleteHospital error', err);
     return res.status(500).json({ message: 'Failed to delete hospital' });
+  }
+};
+
+// GET /api/admin/doctors
+export const getAllDoctors = async (req, res) => {
+  try {
+    const doctors = await Doctor.find()
+      .populate('userId', 'name email phone')
+      .populate('hospitalId', 'name')
+      .sort({ createdAt: -1 })
+      .lean();
+    return res.json({ total: doctors.length, doctors });
+  } catch (err) {
+    console.error('getAllDoctors error', err);
+    return res.status(500).json({ message: 'Failed to fetch doctors' });
+  }
+};
+
+// PATCH /api/admin/doctors/:id/verify
+export const verifyDoctor = async (req, res) => {
+  try {
+    const doctor = await Doctor.findByIdAndUpdate(
+      req.params.id,
+      { isVerified: Boolean(req.body.isVerified) },
+      { new: true, runValidators: true },
+    ).populate('userId', 'name email phone').populate('hospitalId', 'name');
+
+    if (!doctor) return res.status(404).json({ message: 'Doctor not found' });
+    return res.json({ message: 'Doctor verification updated', doctor });
+  } catch (err) {
+    console.error('verifyDoctor error', err);
+    return res.status(500).json({ message: 'Failed to update doctor verification' });
+  }
+};
+
+// DELETE /api/admin/doctors/:id
+export const deleteDoctor = async (req, res) => {
+  try {
+    const doctor = await Doctor.findByIdAndDelete(req.params.id);
+    if (!doctor) return res.status(404).json({ message: 'Doctor not found' });
+    return res.json({ message: 'Doctor deleted', doctor });
+  } catch (err) {
+    console.error('deleteDoctor error', err);
+    return res.status(500).json({ message: 'Failed to delete doctor' });
   }
 };

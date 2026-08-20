@@ -1,10 +1,7 @@
 import { useState } from 'react';
-import { Eye, EyeOff, User, Mail, Phone, Lock,Loader, ArrowRight, Loader2Icon } from 'lucide-react';
-// import { callAuthLoginApi, callAuthRegisterApi } from '../api/authServices';
+import { Eye, EyeOff, User, Mail, Phone, Lock, Loader, ArrowRight, Loader2Icon } from 'lucide-react';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
-import VerifyUser from '../component/VerifyUser';
-import { sendOtpToRegisterUser } from '../services/sendOTP';
 import axios from 'axios';
 const baseUrl = import.meta.env.VITE_API_URL
 
@@ -12,7 +9,6 @@ const baseUrl = import.meta.env.VITE_API_URL
 const Auth = () => {
   const [isSignup, setIsSignup] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [showOtpScreen, setShowOtpScreen] = useState(false);
   const [loading , setIsLoading] = useState(false)
   const [errorMessage,setErrorMessage] = useState('');
 
@@ -43,11 +39,28 @@ const Auth = () => {
       return response?.data;
     
     } catch (error) {
-      console.error("Login failed:", error)
-      setErrorMessage(error?.response?.data?.message);
-      console.log(error?.response?.data?.message);
+      console.error("Login failed:", {
+        status: error?.response?.status,
+        data: error?.response?.data,
+        message: error?.message
+      });
+      
+      // Provide user-friendly error messages based on status code
+      if (error?.response?.status === 503) {
+        setErrorMessage("Database service unavailable. Please try again in a moment.");
+      } else if (error?.response?.status === 404) {
+        setErrorMessage("User not found. Please check your email or register.");
+      } else if (error?.response?.status === 401) {
+        setErrorMessage("Invalid email or password.");
+      } else if (error?.response?.status === 400) {
+        setErrorMessage(error?.response?.data?.message || "Please provide both email and password.");
+      } else if (error?.response?.status === 500) {
+        setErrorMessage("Server error. Please try again later.");
+      } else {
+        setErrorMessage(error?.response?.data?.message || "Login failed. Please check your connection and try again.");
+      }
     }
-}
+  }
 
   const handleChange = (e) => {
     setFormData((prev) => ({ 
@@ -62,25 +75,37 @@ const Auth = () => {
     if (isSignup) {
       try {
         setIsLoading(true);
-        const response = await sendOtpToRegisterUser(formData.email);
-        if(response){
-          setShowOtpScreen(true);
+        setErrorMessage('');
+        
+        // Validate form fields
+        if (!formData.name || !formData.email || !formData.phone || !formData.password) {
+          setErrorMessage('Please fill in all fields');
+          return;
+        }
+
+        if (!/^[6-9]\d{9}$/.test(formData.phone.trim())) {
+          setErrorMessage('Enter a valid 10-digit Indian mobile number starting with 6, 7, 8, or 9');
           return;
         }
         
-      } catch (error) {
-        console.error("Error in sending OTP for register User:", error);
-        setErrorMessage(error.message || "Failed to send OTP. Please try again.");
+        // Direct registration without OTP
+        const response = await axios.post(
+          `${baseUrl}/api/auth/register`,
+          formData,
+          { withCredentials: true }
+        );
         
+        if (response.data && response.data.user) {
+          toast.success("Registration successful! Redirecting...");
+          navigate(`/${response.data.user.role}/dashboard`);
+        }
+      } catch (error) {
+        console.error("Error in registration:", error);
+        setErrorMessage(error?.response?.data?.message || error.message || "Registration failed. Please try again.");
       }
-      finally{
+      finally {
         setIsLoading(false);
-
       }
-    
-   
-  
-      
     } else {
       try {
         setIsLoading(true);
@@ -97,16 +122,6 @@ const Auth = () => {
       }
     }
   };
-
-
-  if (showOtpScreen) {
-  return( 
-    <>
-     <VerifyUser formData={formData} />
-    </>
-  
- );
-}
 
 
   return (
@@ -168,11 +183,11 @@ const Auth = () => {
                   <select
                     value={formData.role}
                     onChange={(e) => setFormData({...formData, role: e.target.value})}
-                    className="w-full pl-3 pr-4 py-3 bg-gray-80 rounded"
+                    className="w-full rounded-xl border border-gray-700 bg-gray-800/50 px-4 py-3 text-white outline-none focus:border-green-500 focus:ring-2 focus:ring-green-500/20"
                   >
-                    <option value="patient">Patient</option>
-                    <option value="hospital">Hospital</option>
-                    <option value="admin">Admin</option>
+                    <option className="bg-gray-900 text-white" value="patient">Patient</option>
+                    <option className="bg-gray-900 text-white" value="hospital">Hospital</option>
+                    <option className="bg-gray-900 text-white" value="admin">Admin</option>
                   </select>
                 </div>
               </div>

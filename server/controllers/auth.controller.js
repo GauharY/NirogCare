@@ -1,6 +1,7 @@
 import User from "../models/User.js";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
+import { isConnected } from "../database/db.js";
 
 
 const generateToken = (user) => {
@@ -14,44 +15,30 @@ const generateToken = (user) => {
 
 export const registerUser = async (req, res) => {
   try {
-    const { name, email, phone, password } = req.body;
+    // Check database connection first
+    if (!isConnected()) {
+      console.error("Register Error: Database not connected");
+      return res.status(503).json({ 
+        message: "Database service unavailable. Please try again later.",
+        error: "Database connection failed"
+      });
+    }
 
-    // const existing = await User.findOne({ email });
-    // if (existing) {
-    //   return res.status(400).json({ message: "User already exists" });
-    // }
-    // for testing purpose only, remove in production
+    const { name, phone, password } = req.body;
+    const email = req.body.email?.trim().toLowerCase();
+
+    if (!name || !email || !phone || !password) {
+      return res.status(400).json({ message: "Name, email, phone, and password are required" });
+    }
+
+    if (!/^[6-9]\d{9}$/.test(String(phone).trim())) {
+      return res.status(400).json({ message: "Please enter a valid 10-digit Indian mobile number starting with 6, 7, 8, or 9" });
+    }
+
     const existing = await User.findOne({ email });
-
     if (existing) {
-
-    console.log("User already exists, updating role temporarily");
-
-    // TEMPORARY TESTING ONLY
-    existing.role = req.body.role || existing.role;
-
-    await existing.save();
-
-    const token = generateToken(existing);
-
-    res.cookie("token", token, {
-      httpOnly: true,
-      maxAge: 3 * 24 * 60 * 60 * 1000,
-      sameSite: process.env.NODE_ENV === "production" ? "None" : "Lax",
-      secure: process.env.NODE_ENV === "production",
-    });
-
-    return res.status(200).json({
-      message: "User already exists",
-      user: {
-        id: existing._id,
-        name: existing.name,
-        email: existing.email,
-        role: existing.role,
-        token,
-      },
-    });
-}
+      return res.status(409).json({ message: "An account with this email already exists. Please sign in." });
+    }
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
@@ -86,23 +73,67 @@ export const registerUser = async (req, res) => {
       },
     });
   } catch (err) {
-    console.error("Register Error:", err);
-    res.status(500).json({ message: "Internal server error" });
+    console.error("Register Error:", {
+      message: err.message,
+      stack: err.stack,
+      timestamp: new Date().toISOString()
+    });
+    
+    if (err.name === 'ValidationError') {
+      const validationMessage = Object.values(err.errors)
+        .map((validationError) => validationError.message)
+        .join(', ');
+      return res.status(400).json({ message: validationMessage || "Invalid registration details" });
+    }
+
+    if (err.name === 'MongooseError' || err.message.includes('connect')) {
+      return res.status(503).json({ 
+        message: "Database service unavailable",
+        error: "Database connection error"
+      });
+    }
+    
+    res.status(500).json({ 
+      message: "Internal server error",
+      error: process.env.NODE_ENV === "development" ? err.message : "Please try again later"
+    });
   }
 };
 
 
 export const loginUser = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    // Check database connection first
+    if (!isConnected()) {
+      console.error("Login Error: Database not connected");
+      return res.status(503).json({ 
+        message: "Database service unavailable. Please try again later.",
+        error: "Database connection failed"
+      });
+    }
+
+    const email = req.body.email?.trim().toLowerCase();
+    const { password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({ message: "Email and password are required" });
+    }
 
     const user = await User.findOne({ email });
-    if (!user)
+    if (!user) {
       return res.status(404).json({ message: "User not found" });
+    }
+
+    // Check if user has a password (in case of incomplete registration)
+    if (!user.password) {
+      console.error("User password not set for:", email);
+      return res.status(400).json({ message: "Account not properly configured. Please contact support." });
+    }
 
     const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch)
+    if (!isMatch) {
       return res.status(401).json({ message: "Invalid credentials" });
+    }
 
     const token = generateToken(user);
     res.cookie("token", token, {
@@ -123,8 +154,24 @@ export const loginUser = async (req, res) => {
       },
     });
   } catch (err) {
-    console.error("Login Error:", err);
-    res.status(500).json({ message: "Internal server error" });
+    console.error("Login Error:", {
+      message: err.message,
+      stack: err.stack,
+      timestamp: new Date().toISOString()
+    });
+    
+    // Distinguish between different error types
+    if (err.name === 'MongooseError' || err.message.includes('connect')) {
+      return res.status(503).json({ 
+        message: "Database service unavailable",
+        error: "Database connection error"
+      });
+    }
+    
+    res.status(500).json({ 
+      message: "Internal server error",
+      error: process.env.NODE_ENV === "development" ? err.message : "Please try again later"
+    });
   }
 };
 

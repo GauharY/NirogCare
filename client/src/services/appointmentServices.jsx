@@ -18,6 +18,7 @@ export async function getOnlineApointments(){
     try {
         const response = await axios.get(`${baseUrl}/api/appointment/online-appointment`, {
         withCredentials: true,
+        timeout: 10000,
       });
       console.log(response)
       return response.data;

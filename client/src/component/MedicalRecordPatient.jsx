@@ -13,11 +13,9 @@ const MedicalRecordPatient = ({ medicalRecord = [] }) => {
 
 
 
-      useEffect(() => {
-      if (medicalRecord.length > 0) {
-        setLoading(false);
-      }
-    }, [medicalRecord]);
+  useEffect(() => {
+    setLoading(false);
+  }, [medicalRecord]);
   const filteredRecords = useMemo(() => {
     let records = [...medicalRecord];
 

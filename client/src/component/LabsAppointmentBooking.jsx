@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { MapPin, Clock, Phone, Calendar,Search, ChevronLeft,Loader, FileText, Compass, User } from 'lucide-react';
 import {toast} from "sonner"
-import {createAppointmentLab} from "../services/patientServices"
+import { createLabOrder, verifyLabPayment } from "../services/paymentServices";
 
-const LabAppointmentBooking = ({ labs = []}) => {
+const LabAppointmentBooking = ({ labs = [], onBooked }) => {
   const [selectedLab, setSelectedLab] = useState(null);
   const [loading , setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('');
+  const [booking, setBooking] = useState(false);
   const [formData, setFormData] = useState({
     testName: '',
     testType: '',
@@ -52,6 +53,7 @@ const LabAppointmentBooking = ({ labs = []}) => {
       return;
     }
 
+    setBooking(true);
     try {
       const appointmentData = {
         forPatientType: formData.forPatientType,
@@ -65,30 +67,56 @@ const LabAppointmentBooking = ({ labs = []}) => {
         notes: formData.notes || undefined,
       };
 
-      // console.log('Booking appointment with data:', appointmentData);
-
-
-
-      const response = await createAppointmentLab(appointmentData);
-      if(response?.success){
-        toast.success("Lab Book Successfully 🧪")
-        console.log(response)
+      const orderResponse = await createLabOrder({ labId: selectedLab._id });
+      if (!orderResponse?.order) {
+        throw new Error(orderResponse?.message || "Unable to create lab payment order.");
       }
 
-      // Uncomment and implement your API call here
-      // const response = await bookLabAppointment(appointmentData);
-      // if (response.success) {
-      //   alert('Lab test booked successfully!');
-      //   handleBack();
-      // } else {
-      //   alert('Failed to book appointment. Please try again.');
-      // }
+      if (!window.Razorpay) throw new Error("Razorpay checkout could not be loaded.");
 
-      alert('Lab test booked successfully!');
-      handleBack();
+      const checkout = new window.Razorpay({
+        key: import.meta.env.VITE_RAZORPAY_KEY_ID,
+        amount: orderResponse.order.amount,
+        currency: orderResponse.order.currency,
+        name: "NirogCare",
+        description: `${formData.testName} lab test`,
+        order_id: orderResponse.order.id,
+        prefill: { name: "Patient" },
+        theme: { color: "#10b981" },
+        modal: {
+          ondismiss: () => {
+            toast.info("Lab payment cancelled.");
+            setBooking(false);
+          },
+        },
+        handler: async (paymentResponse) => {
+          try {
+            const response = await verifyLabPayment({
+              ...paymentResponse,
+              appointmentData,
+            });
+            if (!response?.appointment) throw new Error(response?.message || "Lab appointment was not saved.");
+            toast.success("Payment successful. Lab test booked successfully.");
+            onBooked?.(response.appointment);
+            handleBack();
+          } catch (error) {
+            console.error("Lab payment verification failed:", error);
+            toast.error(error.response?.data?.message || error.message || "Payment verification failed.");
+          } finally {
+            setBooking(false);
+          }
+        },
+      });
+
+      checkout.on("payment.failed", (response) => {
+        toast.error(response.error?.description || "Lab payment failed.");
+        setBooking(false);
+      });
+      checkout.open();
     } catch (error) {
       console.error('Error booking appointment:', error);
-      alert('Failed to book appointment. Please try again.');
+      toast.error(error.response?.data?.message || error.message || 'Unable to start lab payment.');
+      setBooking(false);
     }
   };
 
@@ -323,12 +351,13 @@ const LabAppointmentBooking = ({ labs = []}) => {
 
           <button
             onClick={handleBookTest}
+            disabled={booking}
             className="mt-6 flex bg-gradient-to-r from-green-600 to-green-500 text-black font-bold 
             px-6 py-3 rounded-lg hover:from-green-700 hover:to-green-600 border border-green-500/30
              transition-all duration-300 hover:shadow-green-500/30 hover:scale-105"
           >
             <Calendar className="w-4 h-4 mr-2 mt-1 text-black font-bold" />
-            Book Lab Test
+            {booking ? 'Processing Payment...' : 'Book Lab Test'}
           </button>
         </div>
       )}

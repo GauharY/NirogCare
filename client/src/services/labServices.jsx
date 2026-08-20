@@ -85,7 +85,7 @@ export async function getAllLabReport() {
   try {
     const response = await axios.get(
             `${baseUrl}/api/patient/lab-Reports`,
-            { withCredentials: true }
+            { withCredentials: true, timeout: 10000 }
         );
       return response.data;
     

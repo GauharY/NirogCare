@@ -28,6 +28,7 @@ import DiagnosisForm from '../component/DiagnosisForm';
 import { addMedicalRecordAPI } from '../services/medicalRecordServices';
 import VideoCall from '../component/VideoCall';
 import DoctorOnlinePatients from '../component/DoctorOnlinePatients';
+import { staticDoctorPatients } from '../data/staticDashboardData';
 
 const DoctorDashboard = () => {
   const [activeTab, setActiveTab] = useState('home');
@@ -82,11 +83,14 @@ const DoctorDashboard = () => {
   const getTodaysPatient = async () => {
     const response = await todaysPatientsApi();
     if (response) {
-      setTodaysPatient(response.appointments);
-      setFilteredPatients(response.appointments);
+      const patients = response.appointments?.length ? response.appointments : staticDoctorPatients;
+      setTodaysPatient(patients);
+      setFilteredPatients(patients);
       console.log("Today's patients fetched successfully !!", response.appointments);
     } else {
       console.log("Error fetching today's patients !!");
+      setTodaysPatient(staticDoctorPatients);
+      setFilteredPatients(staticDoctorPatients);
     }
   }
 

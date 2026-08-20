@@ -1,149 +1,30 @@
-import React, { useState } from 'react';
-import { Eye, EyeOff, Lock } from 'lucide-react';
-import { resetPassword } from '../services/sendOTP';
-import { useNavigate } from 'react-router-dom'; 
-const ResetPassword = () => {
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [showNewPassword, setShowNewPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [error, setError] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [email, setEmail] = useState('');
+import { useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { resetPassword } from "../services/sendOTP";
 
-    const navigate = useNavigate();
+export default function ResetPassword() {
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const [password, setPassword] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async () => {
-    setError('');
-    
-    if (!newPassword || !confirmPassword) {
-      setError('Please fill in both fields');
-      return;
-    }
-    
-    if (newPassword !== confirmPassword) {
-      setError('Passwords do not match');
-      return;
-    }
-
-    setIsSubmitting(true);
-
+  const submit = async (event) => {
+    event.preventDefault();
+    setError("");
+    if (password.length < 6) return setError("Password must be at least 6 characters.");
+    if (password !== confirmation) return setError("Passwords do not match.");
+    setLoading(true);
     try {
-        const response = await resetPassword(email, newPassword);
-        if (response.status) {
-            navigate('/auth');
-            setNewPassword('');
-            setConfirmPassword('');
-        }
-    } catch (error) {
-      console.error('Error resetting password:', error);
-      setError('Failed to reset password. Please try again later.');
-        
+      await resetPassword(params.get("token"), password);
+      navigate("/auth");
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || "Unable to reset password.");
+    } finally {
+      setLoading(false);
     }
-    
-    
-    
   };
 
-  return (
-    <div className="min-h-screen bg-gray-900 flex items-center justify-center p-4">
-      <div className="bg-gray-800 rounded-2xl shadow-2xl p-8 w-full max-w-md border border-gray-700">
-        <div className="text-center mb-8">
-          <div className="bg-emerald-900 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-            <Lock className="w-8 h-8 text-white" />
-          </div>
-          <h1 className="text-2xl font-bold text-white">Reset Password</h1>
-          <p className="text-gray-400 mt-2">Create a new password for your account</p>
-        </div>
-
-        <div className="space-y-6">
-          {/* New Password Field */}
-
-          <div>
-
-            <label className="block text-sm font-medium text-gray-300 mb-2">
-              Email
-            </label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              placeholder="Enter your email"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">
-              New Password
-            </label>
-            <div className="relative">
-              <input
-                type={showNewPassword ? 'text' : 'password'}
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                className="w-full px-4 py-3 pr-12 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                placeholder="Enter your new password"
-              />
-              <button
-                type="button"
-                onClick={() => setShowNewPassword(!showNewPassword)}
-                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-300"
-              >
-                {showNewPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-              </button>
-            </div>
-          </div>
-
-          {/* Confirm Password Field */}
-          <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">
-              Confirm Password
-            </label>
-            <div className="relative">
-              <input
-                type={showConfirmPassword ? 'text' : 'password'}
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                className="w-full px-4 py-3 pr-12 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                placeholder="Confirm your new password"
-              />
-              <button
-                type="button"
-                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-300"
-              >
-                {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-              </button>
-            </div>
-          </div>
-
-          {/* Error Message */}
-          {error && (
-            <div className="text-red-400 text-sm text-center">
-              {error}
-            </div>
-          )}
-
-          {/* Submit Button */}
-          <button
-            onClick={handleSubmit}
-            disabled={isSubmitting}
-            className="w-full bg-emerald-600 text-white py-3 px-4 rounded-lg font-medium hover:bg-emerald-700 focus:ring-4 focus:ring-emerald-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {isSubmitting ? (
-              <div className="flex items-center justify-center">
-                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
-                Resetting Password...
-              </div>
-            ) : (
-              'Reset Password'
-            )}
-          </button>
-        </div>
-
-      </div>
-    </div>
-  );
-};
-
-export default ResetPassword;
+  return <main className="min-h-screen bg-gray-950 flex items-center justify-center p-4"><section className="w-full max-w-md rounded-2xl border border-gray-800 bg-gray-900 p-8 shadow-2xl"><h1 className="mb-2 text-3xl font-bold text-white">Create a new password</h1><p className="mb-8 text-gray-400">Choose a password with at least 6 characters.</p><form onSubmit={submit} className="space-y-5"><input required type="password" minLength={6} placeholder="New password" value={password} onChange={(event) => setPassword(event.target.value)} className="w-full rounded-xl border border-gray-700 bg-gray-800 px-4 py-3 text-white outline-none focus:border-emerald-500" /><input required type="password" minLength={6} placeholder="Confirm password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} className="w-full rounded-xl border border-gray-700 bg-gray-800 px-4 py-3 text-white outline-none focus:border-emerald-500" />{error && <p className="text-sm text-red-400">{error}</p>}<button disabled={loading} className="w-full rounded-xl bg-emerald-600 py-3 font-semibold text-white disabled:opacity-60">{loading ? "Saving..." : "Reset password"}</button></form></section></main>;
+}

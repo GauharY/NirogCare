@@ -7,7 +7,7 @@ import VideoCall from './VideoCall';
 
 
 
-const LiveComponentPatient = ({ onlineAppointment, name  }) => {
+const LiveComponentPatient = ({ onlineAppointment = [], name  }) => {
   const [activeCall, setActiveCall] = useState(null);
   const [loading , setLoading] = useState(true);
   
@@ -24,10 +24,8 @@ const LiveComponentPatient = ({ onlineAppointment, name  }) => {
   };
 
 
-      useEffect(() => {
-    if (onlineAppointment.length > 0) {
-      setLoading(false);
-    }
+  useEffect(() => {
+    setLoading(false);
   }, [onlineAppointment]);
 
   const handleJoinCall = (appointment) => {

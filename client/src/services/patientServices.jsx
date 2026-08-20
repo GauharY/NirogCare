@@ -86,6 +86,7 @@ export async function createAppointmentLab(appointmentData) {
     return response.data;
   } catch (error) {
     console.log("Error in creating lab appointment !!", error);
+    throw error;
   }
 }
 
@@ -98,6 +99,7 @@ export async function getMyLabAppointment() {
     return response.data;
   } catch (error) {
     console.log("Error in fetching lab appointments !!", error);
+    throw error;
   }
 }
 

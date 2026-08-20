@@ -1,24 +1,13 @@
-import mongoose from "mongoose";
-
-const otpVerificationSchema = new mongoose.Schema({
-  email: {
-    type: String,
-    required: true,
-    lowercase: true,
-    trim: true,
-  },
-  otp: {
-    type: String, // store the hashed version
-    required: true,
-  },
-  expiresAt: {
-    type: Date,
-    required: true,
-  },
-}, {
-  timestamps: true, // adds createdAt and updatedAt
-});
-
-const OtpVerification = mongoose.model("OtpVerification", otpVerificationSchema);
-
-export default OtpVerification;
+/**
+ * DEPRECATED: This model has been removed as part of the Resend email verification system removal.
+ * OTP verification storage has been discontinued.
+ * 
+ * Previous schema:
+ * - email (String, required, unique)
+ * - otp (String, hashed)
+ * - expiresAt (Date, 5-minute TTL)
+ * 
+ * New flow: Direct registration without email verification
+ * 
+ * If you need to restore this functionality, see git history.
+ */

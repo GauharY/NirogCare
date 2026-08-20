@@ -26,7 +26,21 @@ const labAppointmentSchema = new mongoose.Schema(
       },
       testType: {
         type: String,
-        enum: ["Blood", "X-Ray", "MRI", "CT Scan", "Urine", "Other"],
+        enum: [
+          "X-Ray",
+          "Blood Test",
+          "MRI",
+          "CT Scan",
+          "Ultrasound",
+          "Urine Test",
+          "ECG",
+          "Cholesterol",
+          "Diabetes",
+          "Allergy",
+          "Blood",
+          "Urine",
+          "Other",
+        ],
         required: true,
       },
     },
@@ -71,6 +85,17 @@ const labAppointmentSchema = new mongoose.Schema(
     required: false,
     trim  : true,
   },
+    razorpayOrderId: {
+      type: String,
+    },
+    razorpayPaymentId: {
+      type: String,
+    },
+    paymentStatus: {
+      type: String,
+      enum: ["pending", "paid", "failed", "refunded"],
+      default: "pending",
+    },
   },
   { timestamps: true }
 );

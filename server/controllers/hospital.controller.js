@@ -67,6 +67,33 @@ export const getMyHospitalProfile = async (req, res) => {
   }
 };
 
+export const updateMyHospitalProfile = async (req, res) => {
+  try {
+    const { name, phone, address, licenseNumber, longitude, latitude } = req.body;
+    if (!name || !phone || !address || !licenseNumber || longitude == null || latitude == null) {
+      return res.status(400).json({ message: "All hospital profile fields are required" });
+    }
+
+    const hospital = await Hospital.findOneAndUpdate(
+      { userId: req.user.id },
+      {
+        name,
+        phone,
+        address,
+        licenseNumber,
+        location: { type: "Point", coordinates: [Number(longitude), Number(latitude)] },
+      },
+      { new: true, runValidators: true },
+    ).populate({ path: "userId", select: "name email" });
+
+    if (!hospital) return res.status(404).json({ message: "Hospital not found" });
+    return res.status(200).json({ hospital, message: "Hospital profile updated" });
+  } catch (error) {
+    console.error("Error updating hospital profile:", error);
+    return res.status(500).json({ message: "Failed to update hospital profile" });
+  }
+};
+
 
 // Get total patients and patient counts by doctor department
 export const getPatientStats = async (req, res) => {

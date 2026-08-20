@@ -37,6 +37,13 @@ export async function getHospital(){
   }
 }
 
+export async function updateHospitalProfile(data) {
+  const response = await axios.patch(`${baseUrl}/api/hospital/profile`, data, {
+    withCredentials: true,
+  });
+  return response.data;
+}
+
 
 export async function getPatientsByHospital(){
   try {

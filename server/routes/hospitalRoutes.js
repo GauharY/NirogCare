@@ -2,6 +2,7 @@ import express from "express";
 import {
   registerHospital,
   getMyHospitalProfile,
+  updateMyHospitalProfile,
   getPatientStats,
   getAllHospitalPatients,
   getAllAssistantsForHospital,
@@ -23,6 +24,7 @@ router.use(protect);
 router.post("/register", registerHospital);
 
 router.get("/profile", getMyHospitalProfile);
+router.patch("/profile", updateMyHospitalProfile);
 
 router.get("/stats", getPatientStats);
 

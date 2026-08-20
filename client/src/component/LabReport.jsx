@@ -12,10 +12,8 @@ const LabReportComponent = ({ labReports = [] }) => {
 
 
 
-      useEffect(() => {
-    if (labReports.length > 0) {
-      setLoading(false);
-    }
+  useEffect(() => {
+    setLoading(false);
   }, [labReports]);
 
   const handleDownload = async (url) => {

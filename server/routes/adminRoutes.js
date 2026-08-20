@@ -7,6 +7,9 @@ import {
 	getAllHospitals,
 	createHospitalForUser,
 	deleteHospital,
+	getAllDoctors,
+	verifyDoctor,
+	deleteDoctor,
 } from '../controllers/admin.controller.js';
 
 const router = express.Router();
@@ -22,5 +25,10 @@ router.delete('/users/:id', protect, isAdmin, deleteUser);
 router.get('/hospitals', protect, isAdmin, getAllHospitals);
 router.post('/hospitals', protect, isAdmin, createHospitalForUser);
 router.delete('/hospitals/:id', protect, isAdmin, deleteHospital);
+
+// Doctors management
+router.get('/doctors', protect, isAdmin, getAllDoctors);
+router.patch('/doctors/:id/verify', protect, isAdmin, verifyDoctor);
+router.delete('/doctors/:id', protect, isAdmin, deleteDoctor);
 
 export default router;

@@ -27,6 +27,7 @@ export async function getMedicalRecordsAPI(patientId) {
   try {
     const response = await axios.get(`${baseUrl}/api/record/get-medical-record`, {
       withCredentials: true,
+      timeout: 10000,
     });
 
     return response.data;

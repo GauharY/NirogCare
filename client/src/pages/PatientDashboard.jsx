@@ -52,6 +52,7 @@ import ThemeToggleSwitch from "../component/ThemeButton";
 import VideoCall from "../component/VideoCall";
 import { getOnlineApointments } from "../services/appointmentServices";
 import LiveComponentPatient from "../component/LiveComponentPatient";
+import { staticHospitals, staticLabs } from "../data/staticDashboardData";
 
 const PatientDashboard = () => {
   const navigate = useNavigate();
@@ -112,7 +113,7 @@ const PatientDashboard = () => {
           setAppointment(appointmentRes?.appointments || []);
           console.log(appointmentRes)
         }
-        if (labAppointmentRes) setLabAppointment(labAppointmentRes || []);
+        if (Array.isArray(labAppointmentRes)) setLabAppointment(labAppointmentRes);
         if (vitalData) setVital(vitalData);
       } catch (error) {
         console.log("Error fetching dashboard data", error);
@@ -125,6 +126,14 @@ const PatientDashboard = () => {
       fetchAllData();
     }
   }, [activeTab]);
+
+  const handleLabBooked = (newAppointment) => {
+    setLabAppointment((currentAppointments) => [
+      newAppointment,
+      ...currentAppointments,
+    ]);
+    setActiveTab("home");
+  };
 
   const handleLogout = async () => {
     const response = await logoutUser();
@@ -151,14 +160,16 @@ const getHospital = async () => {
       try {
         const response = await getAllNearbyHospitals({ lat: latitude, lng: longitude });
         if (response) {
-          setHospitals(response.hospitals || []);
+          setHospitals(response.hospitals?.length ? response.hospitals : staticHospitals);
         }
       } catch (error) {
+        setHospitals(staticHospitals);
         toast.error("Failed to fetch hospitals.");
       } 
     },
     (err) => {
       console.error(err);
+      setHospitals(staticHospitals);
       toast.error("Please allow location access.");
       
     }
@@ -174,10 +185,12 @@ const getHospital = async () => {
   }, [activeTab]);
 
   const getMedicalRecords = async () => {
-    const response = await getMedicalRecordsAPI();
-    if (response) {
-      // console.log(response);
-      setMedicalRecord(response?.records || []);
+    try {
+      const response = await getMedicalRecordsAPI();
+      setMedicalRecord(Array.isArray(response?.records) ? response.records : []);
+    } catch (error) {
+      console.error("Error in fetching medical records", error);
+      setMedicalRecord([]);
     }
   };
 
@@ -200,16 +213,18 @@ const getLabs = async () => {
 
         if (response) {
           console.log(response);
-          setLabs(response?.labs || []);
+          setLabs(response?.labs?.length ? response.labs : staticLabs);
         }
       },
       (error) => {
         console.error("Geolocation error:", error);
+        setLabs(staticLabs);
         toast.error("Location permission is required to find nearby labs.");
       }
     );
   } catch (error) {
     console.error("Error in getLabs:", error);
+    setLabs(staticLabs);
   }
 };
 
@@ -224,14 +239,10 @@ const getLabs = async () => {
   const getLabReport = async()=>{
     try {
       const response = await getAllLabReport();
-      if(response){
-        setLabReport(response.reports)
-        console.log(response);
-      }
-      
+      setLabReport(Array.isArray(response?.reports) ? response.reports : []);
     } catch (error) {
-      console.log("Error in fetching lab report",error)
-      
+      console.error("Error in fetching lab report", error);
+      setLabReport([]);
     }
   }
 
@@ -249,14 +260,10 @@ const getLabs = async () => {
   const onlineAppointmentPatients = async()=>{
     try {
       const response = await getOnlineApointments();
-      if(response){
-        setOnlineAppointment(response?.appointments)
-
-      }
-      
+      setOnlineAppointment(Array.isArray(response?.appointments) ? response.appointments : []);
     } catch (error) {
-      console.log("Error in fetching online appointments")
-      
+      console.error("Error in fetching online appointments", error);
+      setOnlineAppointment([]);
     }
     
   }
@@ -546,7 +553,7 @@ const getLabs = async () => {
         return (
           <div className="space-y-6">
             <div className="bg-gray-800/30 p-6 rounded-xl border border-gray-700/50">
-              <LabAppointmentBooking labs={labs} />
+              <LabAppointmentBooking labs={labs} onBooked={handleLabBooked} />
             </div>
           </div>
         );

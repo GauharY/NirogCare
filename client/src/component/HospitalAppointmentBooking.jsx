@@ -17,6 +17,7 @@ import {
 import { getAllDoctorsbyHospitals } from "../services/hospitalsServices";
 import { toast } from "sonner";
 import { createOrder, verifyPayment } from "../services/paymentServices";
+import { staticDoctors } from "../data/staticDashboardData";
 
 const HospitalAppointmentBooking = ({ hospitals = [] }) => {
   const [selectedHospital, setSelectedHospital] = useState(null);
@@ -78,10 +79,10 @@ const HospitalAppointmentBooking = ({ hospitals = [] }) => {
     try {
       setLoading(true);
       const res = await getAllDoctorsbyHospitals(hospital._id);
-      console.log(res);
-      setDoctors(res.doctors);
+      setDoctors(res?.doctors?.length ? res.doctors : staticDoctors);
     } catch (error) {
       console.error("Error fetching doctors:", error);
+      setDoctors(staticDoctors);
     } finally {
       setLoading(false);
     }
@@ -138,7 +139,9 @@ const HospitalAppointmentBooking = ({ hospitals = [] }) => {
       // 1️⃣ Create Razorpay Order
       const orderRes = await createOrder({ doctorId: bookingData.doctorId });
 
-      if (!orderRes?.order) throw new Error("Order creation failed");
+      if (!orderRes?.order) {
+        throw new Error(orderRes?.message || orderRes?.error || "Order creation failed");
+      }
 
       const { id: razorpay_order_id, amount, currency } = orderRes.order;
 
@@ -200,11 +203,15 @@ const HospitalAppointmentBooking = ({ hospitals = [] }) => {
       };
 
       const rzp = new window.Razorpay(options);
+      rzp.on("payment.failed", (response) => {
+        console.error("Razorpay payment failed:", response.error);
+        toast.error(response.error?.description || "Payment could not be completed.");
+      });
       rzp.open();
     } catch (error) {
       console.error("❌ Error booking appointment:", error);
       console.error("❌ Error Details:", error.response?.data);
-      alert("Failed to book appointment. Please try again.");
+      alert(error.response?.data?.message || error.response?.data?.error || error.message || "Failed to book appointment. Please try again.");
     } finally {
       setBooking(false);
     }

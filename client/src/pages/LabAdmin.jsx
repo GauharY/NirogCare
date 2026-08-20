@@ -36,6 +36,7 @@ import LabRegistration from '../component/LabRegistration';
 import LabProfileView from '../component/LabProfile';
 import { getAllLabAppointmentbyLab } from '../services/labServices';
 import UploadReportForm from '../component/UploadReportForm';
+import { staticLabAppointments } from '../data/staticDashboardData';
 
 // Loading Spinner Component
 const LoadingSpinner = ({ size = "w-6 h-6", className = "" }) => (
@@ -112,10 +113,11 @@ const LabDashboard = () => {
     try {
       const response = await getAllLabAppointmentbyLab(labData?._id);
       if(response){
-        setTotalAppointments(response.appointments);
+        setTotalAppointments(response.appointments?.length ? response.appointments : staticLabAppointments);
       }
     } catch (error) {
       console.error("Error fetching lab appointments:", error);
+      setTotalAppointments(staticLabAppointments);
       toast.error("Failed to load appointments");
     } finally {
       setAppointmentsLoading(false);

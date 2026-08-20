@@ -53,7 +53,15 @@ const App = () => {
       <Route
         path="/hospitalAdmin/dashboard"
         element={
-          <ProtectedRoute allowedRoles={["hospitalAdmin"]}>
+          <ProtectedRoute allowedRoles={["hospitalAdmin", "hospital"]}>
+            <HospitalDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/hospital/dashboard"
+        element={
+          <ProtectedRoute allowedRoles={["hospitalAdmin", "hospital"]}>
             <HospitalDashboard />
           </ProtectedRoute>
         }
@@ -61,7 +69,7 @@ const App = () => {
       <Route
         path="/hospitalAdmin/profile"
         element={
-          <ProtectedRoute allowedRoles={["hospitalAdmin"]}>
+          <ProtectedRoute allowedRoles={["hospitalAdmin", "hospital"]}>
             <HospitalProfileForm />
           </ProtectedRoute>
         }
@@ -79,6 +87,14 @@ const App = () => {
         element={
           <ProtectedRoute allowedRoles={["assistant"]}>
             <AssistantDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/dashboard"
+        element={
+          <ProtectedRoute allowedRoles={["admin"]}>
+            <AdminDashboard />
           </ProtectedRoute>
         }
       />

@@ -31,3 +31,13 @@ export async function verifyPayment(data) {
     throw err;
   }
 }
+
+export async function createLabOrder(data) {
+  const res = await axios.post(`${baseUrl}/api/payment/lab/create-order`, data, { withCredentials: true });
+  return res.data;
+}
+
+export async function verifyLabPayment(data) {
+  const res = await axios.post(`${baseUrl}/api/payment/lab/verify-payment`, data, { withCredentials: true });
+  return res.data;
+}
