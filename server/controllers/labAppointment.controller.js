@@ -1,4 +1,5 @@
 import { LabAppointment } from "../models/LabAppointment.js";
+import { Lab } from "../models/Lab.js";
 
 
 export const bookLabAppointment = async (req, res) => {
@@ -71,11 +72,17 @@ export const getMyLabAppointments = async (req, res) => {
 
 export const getTodayLabAppointmentCount = async (req, res) => {
   try {
+    const lab = await Lab.findOne({ userId: req.user.id }).select("_id");
+    if (!lab) {
+      return res.status(404).json({ error: "Lab not found." });
+    }
+
     const today = new Date();
     const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 0, 0, 0);
     const endOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1, 0, 0, 0);
 
     const count = await LabAppointment.countDocuments({
+      labId: lab._id,
       scheduledDate: { $gte: startOfDay, $lt: endOfDay },
       isDeleted: false
     });

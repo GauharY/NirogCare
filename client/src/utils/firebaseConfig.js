@@ -15,7 +15,7 @@ const firebaseConfig = {
 export default firebaseConfig;
 
 
-const vapidKey = import.meta.env.VAPID_KEY;
+const vapidKey = import.meta.env.VITE_VAPID_KEY;
 
 const app = initializeApp(firebaseConfig);
 

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
+const baseUrl = import.meta.env.VITE_API_URL;
 import RecentAdmissions from '../component/RecentAdmissions';
 import { getLabProfile } from '../services/labServices'; 
 import { logoutUser } from "../services/logoutService";
@@ -144,10 +145,12 @@ const LabDashboard = () => {
   };
 
   useEffect(() => {
+    if (!labId) return;
+
     async function fetchCount() {
       setStatsLoading(true);
       try {
-        const response = await axios.get("/api/lab-appointments/today/count");
+        const response = await axios.get(`${baseUrl}/api/lab/appointments/today/count`, { withCredentials: true });
         setTotalPatientsToday(response.data.count);
       } catch (error) {
         console.error("Error fetching today's count:", error);
@@ -157,13 +160,13 @@ const LabDashboard = () => {
       }
     }
     fetchCount();
-  }, []);
+  }, [labId]);
 
   useEffect(() => {
     if (!labId) return;
     async function fetchData() {
       try {
-        const res = await axios.get(`/api/lab/labs/${labId}/today-appointments`);
+        const res = await axios.get(`${baseUrl}/api/lab/labs/${labId}/today-appointments`, { withCredentials: true });
         setAppointments(res.data || []);
       } catch (error) {
         console.error("Error fetching appointments:", error);

@@ -6,7 +6,7 @@ import {
   verifyLab,
 } from "../controllers/lab.controller.js";
 import { protect } from "../middlewares/auth.middleware.js";
-import { bookLabAppointment ,getMyLabAppointments, getTodayAppointmentsForLab ,getAllLabAppointments} from "../controllers/labAppointment.controller.js";
+import { bookLabAppointment, getMyLabAppointments, getTodayLabAppointmentCount, getTodayAppointmentsForLab, getAllLabAppointments } from "../controllers/labAppointment.controller.js";
 import { uploadReportForAppointment } from "../controllers/labAppointment.controller.js";
 
 
@@ -25,6 +25,7 @@ router.patch("/verify/:labId", verifyLab);
 
 router.post("/book-appointment",bookLabAppointment);
 router.get("/appointments",getMyLabAppointments);
+router.get("/appointments/today/count", getTodayLabAppointmentCount);
 
 router.get("/all-lab-appointments/:labId", getAllLabAppointments);
 router.get("/labs/:labId/today-appointments", getTodayAppointmentsForLab);

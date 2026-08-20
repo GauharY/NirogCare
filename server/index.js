@@ -38,6 +38,11 @@ if (missingEnvVars.length > 0) {
 
 console.log('✅ All required environment variables are configured');
 
+const allowedOrigins = [
+  'http://localhost:5173',
+  process.env.CLIENT_URL,
+].filter(Boolean);
+
 // Add a status check endpoint
 app.get('/api/health', (req, res) => {
   res.json({
@@ -48,8 +53,13 @@ app.get('/api/health', (req, res) => {
 });
 
 app.use(cors({
-  origin: ['http://localhost:5173','https://nirogcare-in-frontend.vercel.app','https://www.nirogcare.in'],
-  credentials: true 
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error('Origin is not allowed by CORS'));
+  },
+  credentials: true,
 }));
 
 
